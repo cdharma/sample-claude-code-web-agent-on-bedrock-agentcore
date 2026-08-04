@@ -621,31 +621,49 @@ export function useClaudeAgent(initialServerUrl = 'http://127.0.0.1:8000', userI
         const { response: historyResponse, data: historyData } = await apiClientRef.current.getSessionHistory(existingSessionId, sessionCwd)
         if (historyResponse.ok && historyData) {
 
-          // Convert history messages to UI format
-          const historyMessages = historyData.messages.map(msg => {
-            // Check if it's a tool message
+          // Convert history messages to UI format. Tool results are folded
+          // into the tool_use they belong to (matched on tool_use_id), the same
+          // way the live stream does it -- otherwise a replayed transcript
+          // shows results detached from the calls that produced them.
+          const historyMessages = []
+          const toolIndexById = new Map()
+
+          for (const msg of historyData.messages) {
             if (msg.type === 'tool_use') {
-              return {
+              toolIndexById.set(msg.tool_use_id, historyMessages.length)
+              historyMessages.push({
                 type: 'tool',
                 toolName: msg.tool_name,
-                toolInput: msg.tool_input
-              }
+                toolInput: msg.tool_input,
+                toolUseId: msg.tool_use_id
+              })
             } else if (msg.type === 'tool_result') {
-              return {
-                type: 'tool_result',
-                toolUseId: msg.tool_use_id,
-                content: msg.content,
-                isError: msg.is_error
+              const idx = toolIndexById.get(msg.tool_use_id)
+              if (idx !== undefined) {
+                historyMessages[idx] = {
+                  ...historyMessages[idx],
+                  result: msg.content,
+                  isError: msg.is_error
+                }
+              } else {
+                // Orphaned result (truncated history) — show it standalone
+                // rather than dropping it.
+                historyMessages.push({
+                  type: 'tool_result',
+                  toolUseId: msg.tool_use_id,
+                  content: msg.content,
+                  isError: msg.is_error
+                })
               }
             } else {
               // Regular text message
-              return {
+              historyMessages.push({
                 type: 'text',
                 role: msg.role,
                 content: msg.content
-              }
+              })
             }
-          })
+          }
 
           // No filtering - show all history messages
           setMessages(historyMessages)
