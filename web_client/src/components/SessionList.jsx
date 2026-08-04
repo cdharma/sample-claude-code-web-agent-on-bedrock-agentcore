@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { Plus, Circle } from 'lucide-react'
+import { Plus, Circle, RefreshCw } from 'lucide-react'
 import { createAPIClient } from '../api/client'
 import { getAgentCoreSessionId } from '../utils/authUtils'
 import { formatRelativeTime, compareDates } from '../utils/dateUtils'
@@ -171,13 +171,23 @@ function SessionList({ serverUrl, currentSessionId, onSessionSelect, onNewSessio
     <div className="session-list">
       <div className="session-list-header">
         <h2>Sessions</h2>
-        <button
-          className="btn btn-primary btn-sm"
-          onClick={onNewSession}
-          title="Create new session"
-        >
-          <Plus size={16} /> New
-        </button>
+        <div className="session-list-header-actions">
+          <button
+            className="btn-icon btn-small"
+            onClick={fetchSessions}
+            disabled={disabled || loading}
+            title="Refresh sessions"
+          >
+            <RefreshCw size={14} className={loading ? 'spinning' : ''} />
+          </button>
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={onNewSession}
+            title="Create new session"
+          >
+            <Plus size={16} /> New
+          </button>
+        </div>
       </div>
 
       {loading && sessions.length === 0 ? (
@@ -209,7 +219,7 @@ function SessionList({ serverUrl, currentSessionId, onSessionSelect, onNewSessio
                 </div>
                 <div className="session-item-info">
                   <span className="session-id-small" title={session.session_id}>
-                    {session.session_id.slice(0, 8)}...
+                    {session.session_id}
                   </span>
                   <span className="session-time" title={session.modified}>
                     {formatRelativeTime(session.modified)}

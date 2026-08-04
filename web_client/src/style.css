@@ -1330,6 +1330,24 @@ body {
     margin: 0;
 }
 
+.session-list-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Pin both buttons to the same height: .btn-icon is 40px square by default while
+   .btn-sm is padding-sized, so they need an explicit shared height to line up. */
+.session-list-header-actions .btn-icon,
+.session-list-header-actions .btn-sm {
+    height: 34px;
+}
+
+.session-list-header-actions .btn-icon {
+    width: 34px;
+    border-radius: 6px;
+}
+
 .btn-sm {
     padding: 6px 12px;
     font-size: 13px;
@@ -1416,10 +1434,13 @@ body {
 }
 
 .session-id-small {
-    font-size: 11px;
+    font-size: 10px;
     font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
     color: var(--text-secondary);
     font-weight: 400;
+    /* Show the full session UUID, wrapping instead of overflowing the sidebar */
+    word-break: break-all;
+    min-width: 0;
 }
 
 .session-project {
@@ -1438,7 +1459,7 @@ body {
 .session-item-info {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     font-size: 12px;
     color: var(--text-secondary);
@@ -1449,6 +1470,8 @@ body {
     font-style: italic;
     color: var(--text-secondary);
     opacity: 0.8;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 /* Content Area */
