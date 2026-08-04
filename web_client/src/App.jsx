@@ -9,6 +9,7 @@ import ProjectPanel from './components/ProjectPanel'
 import MCPServersPanel from './components/MCPServersPanel'
 import PluginsPanel from './components/PluginsPanel'
 import EnvVarsPanel from './components/EnvVarsPanel'
+import CostPanel from './components/CostPanel'
 import FilePreview from './components/FilePreview'
 import SettingsModal from './components/SettingsModal'
 import TerminalPTY from './components/TerminalPTY'
@@ -103,7 +104,7 @@ function AppContent() {
   const [showProjectSwitcher, setShowProjectSwitcher] = useState(false)
 
   // Sidebar tab state
-  const [activeTab, setActiveTab] = useState('sessions') // 'files' | 'git' | 'sessions' | 'projects' | 'mcp-servers' | 'plugins' | 'env-vars'
+  const [activeTab, setActiveTab] = useState('sessions') // 'files' | 'git' | 'sessions' | 'projects' | 'mcp-servers' | 'plugins' | 'cost' | 'env-vars'
 
   // GitHub auth state
   const [githubAuthStatus, setGithubAuthStatus] = useState(null) // null | 'success' | 'pending' | 'error'
@@ -833,6 +834,16 @@ function AppContent() {
               <ToolCase size={16} />
             </button>
             <button
+              className={`sidebar-tab ${activeTab === 'cost' ? 'active' : ''}`}
+              onClick={() => setActiveTab('cost')}
+              title="Cost"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              </svg>
+            </button>
+            <button
               className={`sidebar-tab ${activeTab === 'env-vars' ? 'active' : ''}`}
               onClick={() => setActiveTab('env-vars')}
               title="Environment Variables"
@@ -908,6 +919,16 @@ function AppContent() {
                 serverUrl={settings.serverUrl}
                 disabled={serverDisconnected}
                 isActive={activeTab === 'plugins'}
+                currentProject={currentProject}
+              />
+            )}
+
+            {activeTab === 'cost' && (
+              <CostPanel
+                serverUrl={settings.serverUrl}
+                userId={user?.userId}
+                disabled={serverDisconnected}
+                isActive={activeTab === 'cost'}
                 currentProject={currentProject}
               />
             )}

@@ -1,0 +1,242 @@
+/* Cost explorer panel: total spend, per-model totals, and a
+   project -> session -> message -> turn drill-down tree.
+   Colors come from the theme variables so light/dark both work. */
+
+.cost-panel {
+  background: var(--card-bg);
+  padding: 16px;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cost-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.cost-panel-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cost-panel-header .btn-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
+
+.cost-error {
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--bg-color);
+  color: #dc2626;
+  border: 1px solid var(--border-color);
+}
+
+/* Total spend headline */
+.cost-total-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.cost-total-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.cost-total-value {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-total-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Per-model breakdown */
+.cost-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.cost-model-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.cost-model-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+}
+
+.cost-model-value {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* Drill-down tree */
+.cost-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.cost-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+button.cost-row:hover {
+  background: var(--bg-color);
+}
+
+.cost-row-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.cost-row-value {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+.cost-row-project {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cost-row-session {
+  font-size: 12px;
+  padding-left: 20px;
+  color: var(--text-primary);
+}
+
+.cost-session-id {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+}
+
+.cost-session-meta {
+  padding: 0 8px 4px 46px;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.cost-row-message {
+  font-size: 12px;
+  padding-left: 46px;
+  cursor: default;
+  color: var(--text-secondary);
+}
+
+.cost-message {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Individual assistant turn: model + token counts, no cost of its own
+   (cost belongs to the message, shown on the row above). */
+.cost-turn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px 58px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.cost-turn-label {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.cost-turn-model {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  min-width: 0;
+}
+
+.cost-turn-tokens {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.cost-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.cost-empty small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.cost-footnote {
+  margin: 12px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}

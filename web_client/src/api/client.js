@@ -565,6 +565,29 @@ class DirectAPIClient {
     return response.json()
   }
 
+  async getUsageSummary(userId) {
+    const authHeaders = await getAuthHeaders()
+    const response = await fetch(`${this.baseUrl}/usage/${userId}/summary`, {
+      headers: authHeaders
+    })
+    if (!response.ok) {
+      throw new Error('Failed to load usage summary')
+    }
+    return response.json()
+  }
+
+  async getUsageRecords(userId, sessionId = null) {
+    const authHeaders = await getAuthHeaders()
+    const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : ''
+    const response = await fetch(`${this.baseUrl}/usage/${userId}${query}`, {
+      headers: authHeaders
+    })
+    if (!response.ok) {
+      throw new Error('Failed to load usage records')
+    }
+    return response.json()
+  }
+
   async createProject(userId, projectName) {
     const authHeaders = await getAuthHeaders()
     const response = await fetch(`${this.baseUrl}/workspace/projects`, {
@@ -1065,6 +1088,20 @@ class InvocationsAPIClient {
 
   async listProjects(userId) {
     return this._invoke('/workspace/projects/{user_id}', 'GET', null, { user_id: userId })
+  }
+
+  async getUsageSummary(userId) {
+    return this._invoke('/usage/{user_id}/summary', 'GET', null, { user_id: userId })
+  }
+
+  async getUsageRecords(userId, sessionId = null) {
+    return this._invoke(
+      '/usage/{user_id}',
+      'GET',
+      null,
+      { user_id: userId },
+      sessionId ? { session_id: sessionId } : null
+    )
   }
 
   async createProject(userId, projectName) {
