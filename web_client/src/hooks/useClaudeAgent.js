@@ -371,6 +371,26 @@ export function useClaudeAgent(initialServerUrl = 'http://127.0.0.1:8000', userI
               }])
               break
 
+            case 'tool_result':
+              // Result of a tool call. Rendered so failures (non-zero exits,
+              // HTTP errors) are visible instead of silently dropped.
+              console.log('🧰 Tool result:', data.is_error ? 'ERROR' : 'ok', data.content)
+
+              setMessages(prev => {
+                // Look up the tool name from the matching tool_use message
+                const toolUse = prev.find(
+                  m => m.type === 'tool' && m.toolUseId === data.tool_use_id
+                )
+                return [...prev, {
+                  type: 'tool_result',
+                  toolName: toolUse?.toolName,
+                  toolUseId: data.tool_use_id,
+                  content: data.content,
+                  isError: data.is_error
+                }]
+              })
+              break
+
             case 'user_message':
               // Additional user messages during the conversation
               console.log('👤 User message:', data.content)

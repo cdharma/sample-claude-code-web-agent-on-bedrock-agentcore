@@ -82,6 +82,25 @@ function Message({ message, onPermissionRespond, onQuestionAnswer }) {
     )
   }
 
+  if (type === 'tool_result') {
+    return (
+      <div className={`message tool-result ${isError ? 'error' : ''}`}>
+        <div className="message-header">
+          {isError
+            ? <XCircle size={16} className="message-icon" />
+            : <CheckCircle size={16} className="message-icon" />}
+          <span className="message-label">
+            {isError ? 'Tool failed' : 'Tool result'}
+            {toolName ? `: ${toolName}` : ''}
+          </span>
+        </div>
+        <div className="message-content tool-output">
+          <pre>{formatToolContent(content)}</pre>
+        </div>
+      </div>
+    )
+  }
+
   if (type === 'permission') {
     return (
       <div className="message permission-request">

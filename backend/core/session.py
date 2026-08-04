@@ -27,6 +27,7 @@ from claude_agent_sdk import (
     SystemMessage,
     TextBlock,
     ToolPermissionContext,
+    ToolResultBlock,
     ToolUseBlock,
     UserMessage,
 )
@@ -886,10 +887,28 @@ class AgentSession:
                 # Continue to next message
                 continue
             elif isinstance(msg, UserMessage):
-                # User message event
+                # User message event. The SDK delivers tool results as
+                # ToolResultBlocks inside a UserMessage, so surface those as
+                # their own event -- otherwise a failed tool (a non-zero exit,
+                # a 403 from WebFetch) is invisible to the client.
                 print(f"[Session] send_message_stream: Sending user_message event")
-                print(f"[Session]   UserMessage.content: {msg.content}")
+                print(f"[Session]   UserMessage.content: {truncate_for_log(msg.content)}")
                 print(f"[Session]   UserMessage.role: {msg.role if hasattr(msg, 'role') else 'N/A'}")
+
+                if isinstance(msg.content, list):
+                    for block in msg.content:
+                        if isinstance(block, ToolResultBlock):
+                            print(
+                                f"[Session]   ToolResultBlock: "
+                                f"tool_use_id={block.tool_use_id} is_error={block.is_error}"
+                            )
+                            yield {
+                                "type": "tool_result",
+                                "tool_use_id": block.tool_use_id,
+                                "content": block.content,
+                                "is_error": bool(block.is_error),
+                            }
+
                 yield {
                     "type": "user_message",
                     "content": msg.content
