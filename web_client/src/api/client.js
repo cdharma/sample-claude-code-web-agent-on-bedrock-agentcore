@@ -565,6 +565,22 @@ class DirectAPIClient {
     return response.json()
   }
 
+  async flushWorkspace(userId) {
+    const authHeaders = await getAuthHeaders()
+    const response = await fetch(`${this.baseUrl}/workspace/flush`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders
+      },
+      body: JSON.stringify({ user_id: userId })
+    })
+    if (!response.ok) {
+      throw new Error('Failed to flush workspace')
+    }
+    return response.json()
+  }
+
   async getUsageSummary(userId) {
     const authHeaders = await getAuthHeaders()
     const response = await fetch(`${this.baseUrl}/usage/${userId}/summary`, {
@@ -1088,6 +1104,10 @@ class InvocationsAPIClient {
 
   async listProjects(userId) {
     return this._invoke('/workspace/projects/{user_id}', 'GET', null, { user_id: userId })
+  }
+
+  async flushWorkspace(userId) {
+    return this._invoke('/workspace/flush', 'POST', { user_id: userId })
   }
 
   async getUsageSummary(userId) {

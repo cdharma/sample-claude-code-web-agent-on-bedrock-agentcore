@@ -506,13 +506,34 @@ function AppContent() {
       const agentCoreSessionId = await getAgentCoreSessionId(currentProject)
       const apiClient = createAPIClient(settings.serverUrl, agentCoreSessionId)
 
+      // Flush .claude and the current project to S3 BEFORE stopping. Stopping
+      // the runtime kills the container outright — the server's shutdown hook
+      // never runs and the periodic backup task only fires every few minutes,
+      // so anything written since the last backup would be lost.
+      if (user?.userId) {
+        try {
+          console.log('💾 Flushing session + project data to S3 before stopping...')
+          const flush = await apiClient.flushWorkspace(user.userId)
+          console.log(`✅ Flush ${flush.status}`, flush.project ? `(project: ${flush.project})` : '')
+        } catch (flushError) {
+          // Don't strand the user in a container they asked to stop; warn and
+          // let them decide.
+          console.error('Failed to flush before stopping:', flushError)
+          const proceed = confirm(
+            `Could not back up to S3 first (${flushError.message}).\n\n` +
+            'Stopping now may lose session and file changes from the last few minutes. Stop anyway?'
+          )
+          if (!proceed) return
+        }
+      }
+
       // Directly stop AgentCore runtime session without any invocations requests
       // This bypasses /invocations endpoint and calls stopRuntimeSession directly
       console.log('🛑 Stopping AgentCore runtime session directly...')
       await apiClient.stopAgentCoreSession('DEFAULT')
 
       console.log('✅ AgentCore session stopped successfully')
-      alert('AgentCore session stopped successfully')
+      alert('Data backed up to S3 and AgentCore session stopped successfully')
     } catch (error) {
       console.error('Failed to stop AgentCore session:', error)
       alert(`Failed to stop AgentCore session: ${error.message}`)

@@ -665,6 +665,14 @@ async def invocations(http_request: Request, request: dict[str, Any]):
                 )
             return await close_terminal_session(session_id)
 
+        elif path == "/workspace/flush" and method == "POST":
+            # Force-flush .claude + current project to S3 (pre-shutdown safety)
+            from .workspace import flush_workspace, InitWorkspaceRequest
+            flush_payload = payload.copy() if payload else {}
+            if user_id and "user_id" not in flush_payload:
+                flush_payload["user_id"] = user_id
+            return await flush_workspace(InitWorkspaceRequest(**flush_payload))
+
         elif path == "/workspace/projects/backup" and method == "POST":
             # Backup project to S3
             from .workspace import backup_project, CreateProjectRequest

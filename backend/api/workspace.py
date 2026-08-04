@@ -368,6 +368,49 @@ async def create_project(request: CreateProjectRequest):
         raise HTTPException(status_code=500, detail=f"Failed to create project: {str(e)}")
 
 
+@router.post("/workspace/flush")
+async def flush_workspace(request: InitWorkspaceRequest):
+    """
+    Force an immediate backup of a user's .claude directory and current project.
+
+    Intended to be called right before stopping the AgentCore runtime session.
+    Stopping the container kills it outright -- the FastAPI shutdown hook does
+    not run, and the periodic backup task only fires every few minutes -- so
+    without this, anything written since the last periodic backup is lost.
+
+    Safe to call at any time; it is the same work the periodic task performs.
+
+    Args:
+        request: InitWorkspaceRequest containing user_id
+
+    Returns:
+        Dict with status and the project that was flushed (if any).
+    """
+    from ..core.claude_sync_manager import get_claude_sync_manager
+
+    sync_manager = get_claude_sync_manager()
+    if sync_manager is None:
+        # S3 sync disabled or unconfigured -- nothing to flush, and this must
+        # not block the caller from stopping the session.
+        return {
+            "status": "skipped",
+            "user_id": request.user_id,
+            "message": "S3 sync is not enabled; nothing to flush",
+        }
+
+    try:
+        await sync_manager.backup_after_task(request.user_id)
+        return {
+            "status": "success",
+            "user_id": request.user_id,
+            "project": sync_manager.get_user_project(request.user_id),
+            "message": "Flushed .claude and current project to S3",
+        }
+    except Exception as e:
+        logger.error(f"Flush failed for user {request.user_id}: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to flush workspace: {str(e)}")
+
+
 @router.post("/workspace/projects/backup")
 async def backup_project(request: CreateProjectRequest):
     """
