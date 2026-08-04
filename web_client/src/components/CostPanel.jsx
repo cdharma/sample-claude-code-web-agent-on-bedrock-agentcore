@@ -15,12 +15,15 @@ import './CostPanel.css'
 
 const DEFAULT_WORKSPACE_LABEL = 'Default Workspace'
 
-/** Format a USD amount, keeping small costs legible instead of rounding to $0.00. */
+/**
+ * Format a USD amount to 4 decimal places.
+ *
+ * Per-message costs are often fractions of a cent, so 2 decimals would round
+ * distinct values to the same figure (or to $0.00) and the levels of the tree
+ * would visibly fail to add up.
+ */
 function formatCost(value) {
-  const cost = Number(value) || 0
-  if (cost === 0) return '$0.00'
-  if (cost < 0.01) return `$${cost.toFixed(4)}`
-  return `$${cost.toFixed(2)}`
+  return `$${(Number(value) || 0).toFixed(4)}`
 }
 
 /** Strip the provider/inference-profile prefix so the model reads cleanly in a narrow panel. */

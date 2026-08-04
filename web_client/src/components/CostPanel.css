@@ -65,7 +65,8 @@
 }
 
 .cost-total-value {
-  font-size: 24px;
+  /* 4-decimal amounts are wide; 22px keeps "$1234.5678" inside the sidebar */
+  font-size: 22px;
   font-weight: 600;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
