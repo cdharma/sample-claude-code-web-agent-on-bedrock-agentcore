@@ -678,6 +678,27 @@ async def invocations(http_request: Request, request: dict[str, Any]):
                 )
             return await list_projects(user_id)
 
+        elif path == "/usage/{user_id}/summary" and method == "GET":
+            # Per-session / per-model cost summary for a user
+            from .usage import get_user_usage_summary
+            target_user_id = path_params.get("user_id") or user_id
+            if not target_user_id:
+                raise HTTPException(
+                    status_code=400, detail="Missing user_id in path_params"
+                )
+            return await get_user_usage_summary(target_user_id)
+
+        elif path == "/usage/{user_id}" and method == "GET":
+            # Raw usage records for a user, optionally scoped to one session
+            from .usage import get_user_usage
+            target_user_id = path_params.get("user_id") or user_id
+            if not target_user_id:
+                raise HTTPException(
+                    status_code=400, detail="Missing user_id in path_params"
+                )
+            query_params = request.get("query_params") or {}
+            return await get_user_usage(target_user_id, query_params.get("session_id"))
+
         elif path == "/oauth/github/token" and method == "POST":
             # Get GitHub OAuth token
             return await get_github_oauth_token(http_request)

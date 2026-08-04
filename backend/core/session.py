@@ -605,6 +605,9 @@ class AgentSession:
         messages = []
         cost_usd = None
         num_turns = None
+        usage_message_seq = self.message_count
+        turn_models: list[str] = []
+        result_usage = None
 
         print(f"[Session] send_message: Starting to receive response...")
         async for msg in self.client.receive_response():
@@ -639,6 +642,7 @@ class AgentSession:
                 pass
             elif isinstance(msg, AssistantMessage):
                 print(f"[Session] send_message: Processing AssistantMessage with {len(msg.content)} blocks")
+                turn_models.append(getattr(msg, "model", None) or self.current_model or "")
                 for block in msg.content:
                     if isinstance(block, TextBlock):
                         messages.append(MessageBlock(type="text", content=block.text))
@@ -654,6 +658,17 @@ class AgentSession:
                 print(f"[Session] send_message: Received ResultMessage")
                 cost_usd = msg.total_cost_usd
                 num_turns = msg.num_turns
+                result_usage = getattr(msg, "usage", None)
+
+        # Persist per-turn usage for this user message to DynamoDB
+        await self._record_usage_turns(
+            session_id=self.session_id,
+            message_seq=usage_message_seq,
+            turn_models=turn_models,
+            cost_usd=cost_usd,
+            usage=result_usage,
+            num_turns=num_turns,
+        )
 
         return SendMessageResponse(
             messages=messages,
@@ -661,6 +676,62 @@ class AgentSession:
             cost_usd=cost_usd,
             num_turns=num_turns,
         )
+
+    async def _record_usage_turns(
+        self,
+        session_id: str,
+        message_seq: int,
+        turn_models: list[str],
+        cost_usd: Optional[float],
+        usage: Optional[dict[str, Any]],
+        num_turns: Optional[int],
+    ) -> None:
+        """
+        Write one DynamoDB item per assistant turn of a user message.
+
+        The message cost is attributed to the final turn only, so summing cost_usd
+        across items never double counts. Failures are swallowed -- usage tracking
+        must never break a conversation.
+
+        Args:
+            session_id: Session ID the turns belong to
+            message_seq: 1-based index of the user message within the session
+            turn_models: Model used by each assistant turn, in order
+            cost_usd: Total cost the SDK reported for this user message
+            usage: Token usage dict from the SDK ResultMessage
+            num_turns: Turn count the SDK reported for this message
+        """
+        try:
+            from .usage_tracker import get_usage_tracker
+
+            # Even with no AssistantMessage seen (e.g. an immediately-denied tool),
+            # still record one item so the cost is not lost.
+            models = turn_models or [self.current_model or ""]
+            project = None
+            if self.cwd and self.cwd.startswith("/workspace/"):
+                project = self.cwd[len("/workspace/"):].split("/")[0] or None
+
+            tracker = get_usage_tracker()
+            total = len(models)
+
+            for index, model in enumerate(models, start=1):
+                is_final = index == total
+                await tracker.record_turn(
+                    user_id=self.user_id,
+                    session_id=session_id,
+                    message_seq=message_seq,
+                    turn_seq=index,
+                    model=model,
+                    cwd=self.cwd,
+                    project=project,
+                    # Cost and token usage are only known for the message as a whole.
+                    cost_usd=cost_usd if is_final else None,
+                    usage=usage if is_final else None,
+                    num_turns=num_turns,
+                    is_final_turn=is_final,
+                )
+        except Exception as e:
+            print(f"[Session] ⚠️  Usage tracking failed (non-fatal): {e}")
 
     async def send_message_stream(self, message: str | dict):
         """
@@ -690,6 +761,12 @@ class AgentSession:
 
         self.last_activity = datetime.now(timezone.utc)
         self.message_count += 1
+
+        # Usage tracking: collect the model of each assistant turn for this user message.
+        # The SDK only reports cost on the terminal ResultMessage, so the turns are
+        # buffered here and flushed to DynamoDB once that arrives.
+        usage_message_seq = self.message_count
+        turn_models: list[str] = []
 
         # Send initial event
         print(f"[Session] Yielding 'start' event")
@@ -824,6 +901,9 @@ class AgentSession:
                 print(f"[Session]   AssistantMessage.model: {msg.model if hasattr(msg, 'model') else 'N/A'}")
                 print(f"[Session]   Full message object: {msg}")
 
+                # Record this turn's model for usage tracking
+                turn_models.append(getattr(msg, "model", None) or self.current_model or "")
+
                 for i, block in enumerate(msg.content):
                     print(f"[Session]   Block #{i+1} type: {type(block).__name__}")
                     if isinstance(block, TextBlock):
@@ -865,6 +945,17 @@ class AgentSession:
                     from ..core.session_manager import SessionManager
                     from ..server import session_manager
                     session_manager.update_session_id(self.session_id, real_session_id)
+
+                # Persist per-turn usage for this user message to DynamoDB.
+                # Cost lands on the final turn (see usage_tracker docstring).
+                await self._record_usage_turns(
+                    session_id=real_session_id,
+                    message_seq=usage_message_seq,
+                    turn_models=turn_models,
+                    cost_usd=msg.total_cost_usd,
+                    usage=getattr(msg, "usage", None),
+                    num_turns=msg.num_turns,
+                )
 
                 print(f"[Session] Yielding 'result' event")
                 yield {

@@ -62,6 +62,7 @@ from .api import (
     sessions_router,
     shell_router,
     terminal_router,
+    usage_router,
     workspace_router,
 )
 from .core import SessionManager
@@ -192,6 +193,9 @@ app.include_router(plugins_router, tags=["plugins"])
 
 # Environment variables endpoints
 app.include_router(env_vars_router, tags=["env-vars"])
+
+# Usage / cost reporting endpoints
+app.include_router(usage_router, tags=["usage"])
 
 # AgentCore session management endpoints
 app.include_router(agentcore_router, tags=["agentcore"])

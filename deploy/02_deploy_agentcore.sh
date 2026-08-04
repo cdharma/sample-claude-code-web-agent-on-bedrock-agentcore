@@ -60,6 +60,34 @@ else
     echo -e "${GREEN}✓${NC} S3 bucket created"
 fi
 
+# Create DynamoDB usage tracking table
+echo ""
+echo -e "${YELLOW}Checking DynamoDB usage table...${NC}"
+USAGE_TABLE_NAME="${USAGE_TABLE_NAME:-claude-agent-usage}"
+
+if aws dynamodb describe-table --table-name "${USAGE_TABLE_NAME}" --region "${AWS_REGION}" &>/dev/null; then
+    echo -e "${GREEN}✓${NC} DynamoDB table already exists: ${USAGE_TABLE_NAME}"
+else
+    echo -e "${YELLOW}Creating DynamoDB table: ${USAGE_TABLE_NAME}${NC}"
+    aws dynamodb create-table \
+        --table-name "${USAGE_TABLE_NAME}" \
+        --region "${AWS_REGION}" \
+        --attribute-definitions \
+            AttributeName=pk,AttributeType=S \
+            AttributeName=sk,AttributeType=S \
+        --key-schema \
+            AttributeName=pk,KeyType=HASH \
+            AttributeName=sk,KeyType=RANGE \
+        --billing-mode PAY_PER_REQUEST \
+        --tags \
+            Key=Project,Value="${TAG_PROJECT:-claude-agent}" \
+            Key=Environment,Value="${TAG_ENVIRONMENT:-production}" \
+            Key=ManagedBy,Value="${TAG_MANAGED_BY:-deployment-script}" \
+        > /dev/null
+    aws dynamodb wait table-exists --table-name "${USAGE_TABLE_NAME}" --region "${AWS_REGION}"
+    echo -e "${GREEN}✓${NC} DynamoDB table created"
+fi
+
 # Setup Cognito
 echo ""
 echo -e "${YELLOW}Checking Cognito User Pool...${NC}"
@@ -356,6 +384,17 @@ cat > /tmp/role-policy.json <<EOF
                 "arn:aws:s3:::${BUCKET_NAME}",
                 "arn:aws:s3:::${BUCKET_NAME}/*"
             ]
+        },
+        {
+            "Sid": "UsageTableAccess",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:PutItem",
+                "dynamodb:Query"
+            ],
+            "Resource": [
+                "arn:aws:dynamodb:${AWS_REGION}:${AWS_ACCOUNT_ID}:table/${USAGE_TABLE_NAME}"
+            ]
         }
     ]
 }
@@ -389,6 +428,7 @@ ENV_VARS="AWS_DEFAULT_REGION=${AWS_REGION}"
 [ -n "${DISABLE_PROMPT_CACHING}" ] && ENV_VARS="${ENV_VARS},DISABLE_PROMPT_CACHING=${DISABLE_PROMPT_CACHING}"
 [ -n "${CLAUDE_CODE_USE_BEDROCK}" ] && ENV_VARS="${ENV_VARS},CLAUDE_CODE_USE_BEDROCK=${CLAUDE_CODE_USE_BEDROCK}"
 ENV_VARS="${ENV_VARS},S3_WORKSPACE_BUCKET=${BUCKET_NAME}"
+ENV_VARS="${ENV_VARS},USAGE_TABLE_NAME=${USAGE_TABLE_NAME}"
 [ -n "${OAUTH_CALLBACK_URL}" ] && ENV_VARS="${ENV_VARS},OAUTH_CALLBACK_URL=${OAUTH_CALLBACK_URL}"
 
 # Prepare authorizer configuration

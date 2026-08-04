@@ -13,6 +13,7 @@ from .plugins import router as plugins_router
 from .sessions import router as sessions_router
 from .shell import router as shell_router
 from .terminal import router as terminal_router
+from .usage import router as usage_router
 from .workspace import router as workspace_router
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "mcp_servers_router",
     "plugins_router",
     "env_vars_router",
+    "usage_router",
 ]
