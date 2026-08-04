@@ -3,7 +3,7 @@ import QuestionCard from './QuestionCard'
 import TodoList from './TodoList'
 
 function Message({ message, onPermissionRespond, onQuestionAnswer }) {
-  const { type, role, content, toolName, toolInput, toolUseId, isError, permission } = message
+  const { type, role, content, toolName, toolInput, toolUseId, isError, permission, result } = message
 
   const formatContent = (text) => {
     if (!text) return ''
@@ -68,16 +68,33 @@ function Message({ message, onPermissionRespond, onQuestionAnswer }) {
       )
     }
 
-    // Default tool display
+    // Default tool display. The result (once it arrives) renders inside this
+    // same card so the call and its output stay visually paired -- important
+    // with parallel tool calls, where results would otherwise appear detached.
+    const hasResult = result !== undefined && result !== null
+
     return (
-      <div className="message tool-use">
+      <div className={`message tool-use ${hasResult && isError ? 'tool-failed' : ''}`}>
         <div className="message-header">
           <Wrench size={16} className="message-icon" />
           <span className="message-label">Tool: {toolName}</span>
+          {hasResult && (
+            isError
+              ? <XCircle size={14} className="tool-status-icon error" title="Tool failed" />
+              : <CheckCircle size={14} className="tool-status-icon ok" title="Tool succeeded" />
+          )}
         </div>
         <div className="message-content tool-input">
           <pre>{JSON.stringify(toolInput, null, 2)}</pre>
         </div>
+        {hasResult && (
+          <div className={`tool-result-inline ${isError ? 'error' : ''}`}>
+            <div className="tool-result-label">
+              {isError ? 'Failed' : 'Output'}
+            </div>
+            <pre>{formatToolContent(result)}</pre>
+          </div>
+        )}
       </div>
     )
   }

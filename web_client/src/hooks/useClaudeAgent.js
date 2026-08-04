@@ -372,22 +372,34 @@ export function useClaudeAgent(initialServerUrl = 'http://127.0.0.1:8000', userI
               break
 
             case 'tool_result':
-              // Result of a tool call. Rendered so failures (non-zero exits,
-              // HTTP errors) are visible instead of silently dropped.
+              // Result of a tool call. Attached to the tool_use message it
+              // belongs to rather than appended, so parallel tool calls don't
+              // leave their results orphaned at the bottom of the transcript.
               console.log('🧰 Tool result:', data.is_error ? 'ERROR' : 'ok', data.content)
 
               setMessages(prev => {
-                // Look up the tool name from the matching tool_use message
-                const toolUse = prev.find(
+                const idx = prev.findIndex(
                   m => m.type === 'tool' && m.toolUseId === data.tool_use_id
                 )
-                return [...prev, {
-                  type: 'tool_result',
-                  toolName: toolUse?.toolName,
-                  toolUseId: data.tool_use_id,
-                  content: data.content,
+
+                // No matching invocation (e.g. resumed session): show standalone
+                // rather than dropping the result.
+                if (idx === -1) {
+                  return [...prev, {
+                    type: 'tool_result',
+                    toolUseId: data.tool_use_id,
+                    content: data.content,
+                    isError: data.is_error
+                  }]
+                }
+
+                const next = [...prev]
+                next[idx] = {
+                  ...next[idx],
+                  result: data.content,
                   isError: data.is_error
-                }]
+                }
+                return next
               })
               break
 

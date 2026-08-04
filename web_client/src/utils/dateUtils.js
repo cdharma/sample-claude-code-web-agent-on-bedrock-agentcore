@@ -84,6 +84,58 @@ export function formatAbsoluteTime(dateStr, options = {}) {
 }
 
 /**
+ * Bucket a date into a calendar-day group for stacking lists by date.
+ *
+ * Groups are calendar days in the viewer's local timezone -- not rolling
+ * 24-hour windows -- so a session from 11pm yesterday reads as "Yesterday"
+ * rather than "Today" the way an hours-since calculation would have it.
+ *
+ * @param {string} dateStr - ISO date string from server
+ * @returns {{key: string, label: string, sortValue: number}} Group descriptor.
+ *   `key` is stable for expand/collapse state; `sortValue` orders groups
+ *   newest-first; unparseable dates fall into a trailing "Unknown" group.
+ */
+export function getDateGroup(dateStr) {
+  const date = new Date(dateStr)
+
+  if (isNaN(date.getTime())) {
+    return { key: 'unknown', label: 'Unknown date', sortValue: -Infinity }
+  }
+
+  // Midnight-anchored local dates, so the comparison is calendar-day based
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const day = startOfDay(date)
+  const today = startOfDay(new Date())
+
+  const dayDiff = Math.round((today - day) / 86400000)
+  const key = `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`
+  const sortValue = day.getTime()
+
+  if (dayDiff === 0) return { key, label: 'Today', sortValue }
+  if (dayDiff === 1) return { key, label: 'Yesterday', sortValue }
+
+  // Within the last week, the weekday is easier to scan than a date
+  if (dayDiff < 7) {
+    return {
+      key,
+      label: new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(day),
+      sortValue
+    }
+  }
+
+  const sameYear = day.getFullYear() === today.getFullYear()
+  return {
+    key,
+    label: new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      ...(sameYear ? {} : { year: 'numeric' })
+    }).format(day),
+    sortValue
+  }
+}
+
+/**
  * Compare two date strings for sorting
  *
  * @param {string} dateStrA - First ISO date string
