@@ -176,6 +176,15 @@ async def invocations(http_request: Request, request: dict[str, Any]):
         project_name = request.get("query_params", {}).get("project_name")
     if not project_name:
         project_name = project_name_from_header
+    if not project_name:
+        # With VITE_WORKSPACE_MODE=true the client sends "<user>@workspace" with no
+        # project suffix, so the header yields no project and the S3 restore below
+        # would be skipped -- leaving a fresh container without the project directory
+        # the session's cwd points at. Derive the project from cwd in that case.
+        payload_cwd = (request.get("payload") or {}).get("cwd")
+        workspace_base = os.environ.get("WORKSPACE_BASE_PATH", "/workspace").rstrip("/")
+        if payload_cwd and payload_cwd.startswith(f"{workspace_base}/"):
+            project_name = payload_cwd[len(workspace_base) + 1:].split("/")[0] or None
 
     # Ensure user's .claude directory is synced from S3 (first time only)
     # Only perform S3 sync if enabled
