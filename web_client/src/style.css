@@ -1,5 +1,5 @@
 /**
- * Claude Agent Web Client - Styles
+ * Claude Code on Amazon Bedrock AgentCore - Styles
  */
 
 :root {
@@ -186,6 +186,35 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
+    /* Truncate rather than push the action buttons off-screen on narrow windows */
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.header h1 .header-icon {
+    flex-shrink: 0;
+}
+
+/* Official brand marks in the title. Sized to the cap height of the text and
+   given a slight radius so the AgentCore square tile doesn't read as a hard
+   block next to the round Claude mark. */
+.header h1 .brand-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+}
+
+.header-title-text {
+    white-space: nowrap;
+}
+
+/* "on" is connective tissue, not part of either product name */
+.header-title-sep {
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--text-secondary);
 }
 
 .header-icon {
@@ -239,6 +268,8 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
+    /* The action buttons keep their size; the title truncates instead */
+    flex-shrink: 0;
 }
 
 .settings-button {
