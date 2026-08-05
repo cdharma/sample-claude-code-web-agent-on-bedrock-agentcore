@@ -193,32 +193,36 @@ body {
     text-overflow: ellipsis;
 }
 
-.header h1 .header-icon {
+/* Both official marks grouped as one lockup ahead of the title */
+.brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     flex-shrink: 0;
 }
 
-/* Official brand marks in the title. Sized to the cap height of the text and
-   given a slight radius so the AgentCore square tile doesn't read as a hard
-   block next to the round Claude mark. */
-.header h1 .brand-icon {
+.brand-lockup .brand-icon {
     width: 22px;
     height: 22px;
+    /* Slight radius so the square AgentCore tile sits comfortably beside the
+       round Claude mark */
     border-radius: 4px;
 }
 
-.header-title-text {
-    white-space: nowrap;
-}
-
-/* "on" is connective tissue, not part of either product name */
-.header-title-sep {
+/* Joins the two marks; deliberately lighter than the title so it reads as a
+   connector rather than a character in the name */
+.brand-plus {
+    font-size: 13px;
     font-weight: 400;
-    font-size: 15px;
     color: var(--text-secondary);
+    line-height: 1;
 }
 
-.header-icon {
-    flex-shrink: 0;
+.header-title-text {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .connection-status {

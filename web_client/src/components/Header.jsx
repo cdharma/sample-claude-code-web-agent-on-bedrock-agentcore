@@ -25,14 +25,15 @@ function Header({
   return (
     <header className="header">
       <h1 className="header-title">
-        {/* Official marks: Claude (anthropic) + Amazon Bedrock AgentCore (AWS
-            Architecture Icons). Kept as separate <img> so each renders at its
-            own brand color rather than inheriting currentColor. */}
-        <img src="/claude-icon.svg" alt="Claude" className="header-icon brand-icon" />
-        <span className="header-title-text">Claude Code</span>
-        <span className="header-title-sep">on</span>
-        <img src="/agentcore-icon.svg" alt="Amazon Bedrock AgentCore" className="header-icon brand-icon" />
-        <span className="header-title-text">Amazon Bedrock AgentCore</span>
+        {/* Both official marks grouped as a lockup (Claude + AgentCore), then
+            the full title in bold. Separate <img> so each keeps its own brand
+            color instead of inheriting currentColor. */}
+        <span className="brand-lockup">
+          <img src="/claude-icon.svg" alt="Claude" className="brand-icon" />
+          <span className="brand-plus">+</span>
+          <img src="/agentcore-icon.svg" alt="Amazon Bedrock AgentCore" className="brand-icon" />
+        </span>
+        <span className="header-title-text">Claude Code on Amazon Bedrock AgentCore</span>
       </h1>
       <div className="header-right">
         {user && (
